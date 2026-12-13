@@ -108,17 +108,20 @@ def main() -> int:
         tools |= t
         args |= a
 
-    plugin_root = root / "plugins" / "dad-joke"
-    if plugin_root.is_dir() and len(sys.argv) <= 2:
-        for path in plugin_root.rglob("*"):
-            if path.suffix.lower() not in {".md", ".json"}:
-                continue
-            if path.name == "SKILL.md":
-                continue
-            text = path.read_text(encoding="utf-8")
-            t, a = extract_from_text(text)
-            tools |= t
-            args |= a
+    if len(sys.argv) <= 2:
+        plugins_root = root / "plugins"
+        if plugins_root.is_dir():
+            for path in plugins_root.rglob("*"):
+                if not path.is_file():
+                    continue
+                if path.suffix.lower() not in {".md", ".mdc", ".json"}:
+                    continue
+                if path.name == "SKILL.md":
+                    continue
+                text = path.read_text(encoding="utf-8")
+                t, a = extract_from_text(text)
+                tools |= t
+                args |= a
 
     json.dump({"tools": sorted(tools), "arguments": sorted(args)}, sys.stdout, indent=2)
     sys.stdout.write("\n")

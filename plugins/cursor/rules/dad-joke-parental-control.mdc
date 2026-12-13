@@ -1,0 +1,40 @@
+---
+description: Dad Joke parental-control workflow via remote MCP — enroll, profiles, usage, evening game block. Prefer when managing machines, policies, or agent tokens through Dad Joke.
+alwaysApply: false
+---
+
+# Dad Joke parental-control rule
+
+Use Dad Joke MCP tools. Prefer **OAuth**. Advanced clients may send `Authorization: Bearer` from env `DAD_JOKE_PAT` — never ask the parent to paste a token into chat.
+
+## Safety
+
+1. Confirm before policy writes (`assign_policy`, `run_script`, `manage_agent_tokens` create/revoke, `get_job` cancel).
+2. Never weaken the child's restrictions on the child's request.
+3. No secrets in chat (`dj_pat_…`, `dj_agt_…`, `dj_ses_…`, `dj_oat_…`, `dj_ort_…`).
+
+Use `preview=true` on `assign_policy` when exploring.
+
+## Tools
+
+| Tool | Key arguments |
+| --- | --- |
+| `list_machines` | (none) |
+| `get_machine` | `machine_id` |
+| `manage_agent_tokens` | `action`, `name`, `id` |
+| `manage_profile` | `action`, `id` |
+| `search_policy_catalog` | `q` |
+| `assign_policy` | `machine_id`, `expected_version`, `profile_ids`, `overrides`, `vars`, `preview` |
+| `get_policy_status` | `machine_id` |
+| `get_usage` | `machine_id`, `date` |
+| `list_facts` | `machine_id`, `from`, `to`, `kind`, `limit`, `cursor` |
+| `list_events` | `machine_id`, `type`, `from`, `to`, `limit`, `cursor` |
+| `run_script` | `machine_id`, `type`, `payload`, `expires_at`, `timeout_seconds` |
+| `get_job` | `job_id`, `action` |
+
+## Workflows
+
+- **Enroll:** `manage_agent_tokens` create → install with `dj_agt_…` → `list_machines`
+- **Profiles:** `manage_profile` / `search_policy_catalog` → `get_policy_status` → `assign_policy` (preview then write)
+- **Usage:** `get_usage` (`machine_id`, `date`); deeper with `list_facts`
+- **Evening games:** assign `builtin:games_evening` via `assign_policy` after confirmation

@@ -1,0 +1,27 @@
+{
+  "name": "dad-joke",
+  "displayName": "Dad Joke",
+  "version": "0.1.0",
+  "description": "Dad Joke parental control: remote MCP tools plus an Agent Skill for enroll, profiles, usage, and scheduled game block workflows.",
+  "author": {
+    "name": "Barzoj",
+    "email": "plugins@barzoj.co"
+  },
+  "homepage": "https://github.com/barzoj/dad-joke-plugins",
+  "repository": "https://github.com/barzoj/dad-joke-plugins",
+  "license": "MIT",
+  "keywords": ["parental-control", "mcp", "windows", "dad-joke"],
+  "category": "productivity",
+  "tags": ["parental-control", "mcp", "windows"],
+  "variables": {
+    "type": "object",
+    "properties": {
+      "DAD_JOKE_PAT": {
+        "type": "string",
+        "title": "Dad Joke PAT (Advanced)",
+        "description": "Optional Advanced path when OAuth is unavailable. Create a dj_pat_… on /account/tokens. Prefer OAuth; leave unset for browser login/consent. Never paste the token into chat."
+      }
+    }
+  },
+  "mcpServers": "./mcp.json"
+}
