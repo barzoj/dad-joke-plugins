@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "dad-joke": {
+      "type": "streamable-http",
+      "url": "https://dj.barzoj.co/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://dj.barzoj.co/oauth/authorize",
+            "tokenUrl": "https://dj.barzoj.co/oauth/token",
+            "registrationUrl": "https://dj.barzoj.co/oauth/register",
+            "client": {
+              "mode": "dcr"
+            },
+            "authorizationServerBase": "https://dj.barzoj.co",
+            "resource": "https://dj.barzoj.co/mcp"
+          }
+        }
+      }
+    }
+  }
+}

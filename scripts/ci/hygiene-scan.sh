@@ -93,6 +93,10 @@ allowed = {
     "www.npmjs.com",
     "example.com",
     "example.org",
+    "developers.openai.com",
+    "agent-plugins.org",
+    "json-schema.org",
+    "www.w3.org",
 }
 # Local harness loopback is allowed in scripts/CI only.
 loopback_ok = path.startswith("./scripts/") or path.startswith("./.github/") or path.startswith("./fixtures/")

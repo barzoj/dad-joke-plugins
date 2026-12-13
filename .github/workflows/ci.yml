@@ -52,6 +52,14 @@ jobs:
       - name: Make scripts executable
         run: chmod +x scripts/ci/*.sh
 
+      - name: Install pinned jsonschema (ChatGPT manifest validation)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          source ./versions.env
+          python3 -m pip install --user "jsonschema==${JSONSCHEMA_VERSION}"
+
       - name: Hygiene / secrets scan (+ negative self-test)
         run: |
           set -euo pipefail
@@ -66,6 +74,12 @@ jobs:
 
       - name: Marketplace add install smoke
         run: ./scripts/ci/marketplace-install-smoke.sh
+
+      - name: ChatGPT package schema / semantic validate
+        run: ./scripts/ci/chatgpt-validate.sh
+
+      - name: ChatGPT validate negatives (bearer, privacy, bad URL)
+        run: ./scripts/ci/chatgpt-validate-negatives.sh
 
       - name: Build and start dad-joke at pinned commit
         env:
@@ -103,6 +117,11 @@ jobs:
           DAD_JOKE_BASE_URL: http://127.0.0.1:8080
           DAD_JOKE_PAT: ${{ steps.pat.outputs.value }}
         run: ./scripts/ci/contract-test.sh negative-fixture
+
+      - name: ChatGPT OAuth E2E (metadata, DCR, PKCE, tools contract)
+        env:
+          DAD_JOKE_BASE_URL: http://127.0.0.1:8080
+        run: ./scripts/ci/chatgpt-oauth-e2e.sh
 
       - name: Stop local server
         if: always()
