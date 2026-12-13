@@ -81,6 +81,12 @@ jobs:
       - name: ChatGPT validate negatives (bearer, privacy, bad URL)
         run: ./scripts/ci/chatgpt-validate-negatives.sh
 
+      - name: Cursor package schema / semantic validate
+        run: ./scripts/ci/cursor-validate.sh
+
+      - name: Cursor validate negatives (token, license, AGPL, bad URL)
+        run: ./scripts/ci/cursor-validate-negatives.sh
+
       - name: Build and start dad-joke at pinned commit
         env:
           DAD_JOKE_MONGODB_URI: mongodb://127.0.0.1:27017
@@ -122,6 +128,11 @@ jobs:
         env:
           DAD_JOKE_BASE_URL: http://127.0.0.1:8080
         run: ./scripts/ci/chatgpt-oauth-e2e.sh
+
+      - name: Cursor OAuth E2E (metadata, DCR, PKCE, tools contract)
+        env:
+          DAD_JOKE_BASE_URL: http://127.0.0.1:8080
+        run: ./scripts/ci/cursor-oauth-e2e.sh
 
       - name: Stop local server
         if: always()

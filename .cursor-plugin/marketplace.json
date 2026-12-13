@@ -1,0 +1,17 @@
+{
+  "name": "dad-joke-plugins",
+  "owner": {
+    "name": "Barzoj",
+    "email": "plugins@barzoj.co"
+  },
+  "metadata": {
+    "description": "MIT Cursor plugin for Dad Joke parental control (remote MCP; no AGPL server code)."
+  },
+  "plugins": [
+    {
+      "name": "dad-joke",
+      "source": "./plugins/cursor",
+      "description": "Dad Joke parental control via remote MCP Streamable HTTP (OAuth primary; Advanced PAT via env)."
+    }
+  ]
+}

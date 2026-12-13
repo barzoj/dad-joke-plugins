@@ -97,6 +97,9 @@ allowed = {
     "agent-plugins.org",
     "json-schema.org",
     "www.w3.org",
+    "cursor.com",
+    "docs.cursor.com",
+    "www.cursor.com",
 }
 # Local harness loopback is allowed in scripts/CI only.
 loopback_ok = path.startswith("./scripts/") or path.startswith("./.github/") or path.startswith("./fixtures/")
