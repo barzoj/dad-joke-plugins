@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck disable=SC1091
-source "${ROOT}/versions.env"
+source "${ROOT}/scripts/ci/lib.sh"
 
 need_cmd npm
 need_cmd npx
