@@ -73,30 +73,38 @@ for path in ("/.well-known/oauth-protected-resource", "/.well-known/oauth-protec
         raise SystemExit(f"{path} authorization_servers={servers_list!r} missing {as_base}")
 print("protected-resource metadata ok")
 
+def assert_as_matches_manifest(meta: dict) -> None:
+    if meta.get("issuer") != as_base:
+        raise SystemExit(f"issuer={meta.get('issuer')!r} want {as_base}")
+    if meta.get("authorization_endpoint") != authorize_url:
+        raise SystemExit(f"authorization_endpoint mismatch: {meta.get('authorization_endpoint')}")
+    if meta.get("token_endpoint") != token_url:
+        raise SystemExit(f"token_endpoint mismatch: {meta.get('token_endpoint')}")
+    if meta.get("registration_endpoint") != registration_url:
+        raise SystemExit(f"registration_endpoint mismatch: {meta.get('registration_endpoint')}")
+    methods = meta.get("code_challenge_methods_supported") or []
+    if "S256" not in methods:
+        raise SystemExit(f"code_challenge_methods_supported missing S256: {methods}")
+
 print("==> authorization server metadata")
 code, _, raw = http("GET", as_base + "/.well-known/oauth-authorization-server")
 if code != 200:
     raise SystemExit(f"AS metadata HTTP {code}: {raw[:400]!r}")
 as_meta = json.loads(raw.decode())
-if as_meta.get("issuer") != as_base:
-    raise SystemExit(f"issuer={as_meta.get('issuer')!r} want {as_base}")
-if as_meta.get("authorization_endpoint") != authorize_url:
-    raise SystemExit(f"authorization_endpoint mismatch: {as_meta.get('authorization_endpoint')}")
-if as_meta.get("token_endpoint") != token_url:
-    raise SystemExit(f"token_endpoint mismatch: {as_meta.get('token_endpoint')}")
-if as_meta.get("registration_endpoint") != registration_url:
-    raise SystemExit(f"registration_endpoint mismatch: {as_meta.get('registration_endpoint')}")
-methods = as_meta.get("code_challenge_methods_supported") or []
-if "S256" not in methods:
-    raise SystemExit(f"code_challenge_methods_supported missing S256: {methods}")
+assert_as_matches_manifest(as_meta)
 print("authorization-server metadata ok")
 
-# Negatives: unreachable / broken metadata must fail (probe a dead path)
-print("==> negative: broken OAuth metadata path fails closed")
-bad_code, _, _ = http("GET", as_base + "/.well-known/oauth-authorization-server-DOES-NOT-EXIST")
-if bad_code == 200:
-    raise SystemExit("broken AS metadata path unexpectedly returned 200")
-print("broken metadata path rejected ok")
+# Negatives: broken OAuth metadata (mutated live document) must fail the same gate
+print("==> negative: broken OAuth metadata document fails closed")
+broken = dict(as_meta)
+broken["registration_endpoint"] = as_base + "/oauth/register-WRONG"
+broken["issuer"] = as_base + "/evil"
+try:
+    assert_as_matches_manifest(broken)
+except SystemExit as e:
+    print(f"broken metadata rejected as expected: {e}")
+else:
+    raise SystemExit("broken AS metadata document was accepted")
 
 print("==> register test parent")
 suffix = secrets.token_hex(5)
@@ -293,13 +301,25 @@ if missing_tools:
     raise SystemExit(f"skill references missing tools: {missing_tools}")
 print(f"tools/list contract ok ({len(by_name)} tools)")
 
-# Negative: wrong MCP URL (manifest host rewritten to dead port) must fail
-print("==> negative: unreachable MCP URL fails closed")
-dead = base.rsplit(":", 1)[0] + ":1"
+# Negative: manifest MCP URL rewritten to an unreachable origin must fail tools/list
+print("==> negative: unreachable MCP URL from manifest rewrite fails closed")
+dead_mcp = rewrite(srv["url"]).rsplit(":", 1)[0] + ":1/mcp"
+dead_req = urllib.request.Request(
+    dead_mcp,
+    data=mcp_body,
+    headers={
+        "Authorization": f"Bearer {access}",
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+    },
+    method="POST",
+)
 try:
-    urllib.request.urlopen(dead + "/mcp", timeout=2)
-    raise SystemExit("unexpected success contacting dead MCP")
-except Exception as e:
+    with urllib.request.urlopen(dead_req, timeout=2) as resp:
+        raise SystemExit(f"unreachable MCP unexpectedly HTTP {resp.getcode()}")
+except urllib.error.URLError as e:
+    print(f"unreachable MCP failed as expected: {type(e).__name__}")
+except TimeoutError as e:
     print(f"unreachable MCP failed as expected: {type(e).__name__}")
 
 print("chatgpt-oauth-e2e passed")

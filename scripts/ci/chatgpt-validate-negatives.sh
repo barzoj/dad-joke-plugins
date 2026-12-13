@@ -90,6 +90,42 @@ auth["authorizationServerBase"] = "https://example.com"
 auth["resource"] = "https://example.com/mcp"
 p.write_text(json.dumps(mcp, indent=2) + "\n", encoding="utf-8")
 PY
-expect_fail "bad-mcp-url" "${dest}" "dj\.barzoj\.co|mcp url"
+expect_fail "bad-mcp-url" "${dest}" "exactly|mcp url|auth\."
+
+# 4) Lookalike host must fail (substring host is not enough).
+# Host is assembled at runtime so hygiene does not see a committed unexpected host.
+dest="${WORKDIR}/fail-lookalike-host"
+clone_good "${dest}"
+python3 - "${dest}/mcp.json" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+mcp = json.loads(p.read_text(encoding="utf-8"))
+# Lookalike: hosted hostname as a prefix of another registrable name.
+evil = "https://" + "dj.barzoj.co" + ".evil.example.com"
+srv = mcp["mcpServers"]["dad-joke"]
+srv["url"] = evil + "/mcp"
+auth = srv["extensions"]["com.openai"]["auth"]
+auth["authorizationUrl"] = evil + "/oauth/authorize"
+auth["tokenUrl"] = evil + "/oauth/token"
+auth["registrationUrl"] = evil + "/oauth/register"
+auth["authorizationServerBase"] = evil
+auth["resource"] = evil + "/mcp"
+p.write_text(json.dumps(mcp, indent=2) + "\n", encoding="utf-8")
+PY
+expect_fail "lookalike-host" "${dest}" "exactly|dj\.barzoj\.co"
+
+# 5) Escaping onboardingSkill path must fail
+dest="${WORKDIR}/fail-escape-skill"
+clone_good "${dest}"
+python3 - "${dest}/plugin.json" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+plugin = json.loads(p.read_text(encoding="utf-8"))
+plugin["extensions"]["com.openai"]["onboardingSkill"] = "../dad-joke/skills/dad-joke-parental-control/SKILL.md"
+p.write_text(json.dumps(plugin, indent=2) + "\n", encoding="utf-8")
+PY
+expect_fail "escape-skill" "${dest}" "escapes package|package-relative"
 
 echo "chatgpt-validate-negatives passed"

@@ -15,6 +15,7 @@ need_cmd python3
 python3 - <<'PY' "${PKG}" "${SCHEMA_DIR}"
 import json, sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 try:
     import jsonschema
@@ -22,13 +23,44 @@ try:
 except ImportError as e:
     raise SystemExit(f"jsonschema required: {e}") from e
 
-pkg = Path(sys.argv[1])
+pkg = Path(sys.argv[1]).resolve()
 schema_dir = Path(sys.argv[2])
 errors: list[str] = []
+
+HOSTED_ORIGIN = "https://dj.barzoj.co"
+HOSTED_MCP = f"{HOSTED_ORIGIN}/mcp"
+EXPECTED_AUTH = {
+    "authorizationUrl": f"{HOSTED_ORIGIN}/oauth/authorize",
+    "tokenUrl": f"{HOSTED_ORIGIN}/oauth/token",
+    "registrationUrl": f"{HOSTED_ORIGIN}/oauth/register",
+    "authorizationServerBase": HOSTED_ORIGIN,
+    "resource": HOSTED_MCP,
+}
+EXPECTED_PRIVACY = "https://github.com/barzoj/dad-joke/blob/main/PRIVACY.md"
 
 def load(path: Path):
     with path.open(encoding="utf-8") as f:
         return json.load(f)
+
+def inside_pkg(path: Path) -> bool:
+    try:
+        path.resolve().relative_to(pkg)
+        return True
+    except ValueError:
+        return False
+
+def is_exact_https(url: str, want: str) -> bool:
+    if url != want:
+        return False
+    u = urlparse(url)
+    return (
+        u.scheme == "https"
+        and u.hostname == "dj.barzoj.co"
+        and u.username is None
+        and u.password is None
+        and u.query == ""
+        and u.fragment == ""
+    )
 
 plugin_path = pkg / "plugin.json"
 mcp_path = pkg / "mcp.json"
@@ -88,37 +120,49 @@ else:
             client = auth.get("client") or {}
             if client.get("mode") != "dcr":
                 errors.append(f"client.mode must be dcr for Dad Joke, got {client.get('mode')!r}")
-            # Hosted offer host only
-            for key in ("authorizationUrl", "tokenUrl", "registrationUrl", "authorizationServerBase", "resource"):
+            for key, want in EXPECTED_AUTH.items():
                 val = auth.get(key) or ""
-                if val and "dj.barzoj.co" not in val:
-                    errors.append(f"auth.{key} must use hosted offer host dj.barzoj.co (self-hosters edit locally)")
+                if not is_exact_https(val, want):
+                    errors.append(
+                        f"auth.{key} must be exactly {want!r} (https, host dj.barzoj.co, no userinfo); got {val!r}"
+                    )
             url = srv.get("url") or ""
-            if url != "https://dj.barzoj.co/mcp":
-                errors.append(f"mcp url must be https://dj.barzoj.co/mcp, got {url!r}")
+            if not is_exact_https(url, HOSTED_MCP):
+                errors.append(f"mcp url must be exactly {HOSTED_MCP!r}, got {url!r}")
 
 # 4) Privacy + docs links in OpenAI interface
 iface = ((plugin.get("extensions") or {}).get("com.openai") or {}).get("interface") or {}
 privacy = iface.get("privacyPolicyURL") or ""
-if "PRIVACY.md" not in privacy or "github.com/barzoj/dad-joke" not in privacy:
-    errors.append("extensions.com.openai.interface.privacyPolicyURL must link to core PRIVACY.md")
+if privacy != EXPECTED_PRIVACY:
+    errors.append(
+        f"extensions.com.openai.interface.privacyPolicyURL must be exactly {EXPECTED_PRIVACY!r}, got {privacy!r}"
+    )
 for key in ("websiteURL", "supportURL", "termsOfServiceURL"):
     if not iface.get(key):
         errors.append(f"extensions.com.openai.interface.{key} required")
 
-# 5) Referenced assets + skill exist
+# 5) Referenced assets + skill exist and stay inside the package root
 for rel in (iface.get("logo"), iface.get("composerIcon")):
-    if rel:
-        p = (pkg / rel).resolve()
-        if not str(p).startswith(str(pkg.resolve())):
-            errors.append(f"asset path escapes package: {rel}")
-        elif not p.is_file():
-            errors.append(f"missing asset {rel}")
+    if not rel:
+        continue
+    if not isinstance(rel, str) or not rel.startswith("./"):
+        errors.append(f"asset path must be package-relative ./…, got {rel!r}")
+        continue
+    p = (pkg / rel).resolve()
+    if not inside_pkg(p):
+        errors.append(f"asset path escapes package: {rel}")
+    elif not p.is_file():
+        errors.append(f"missing asset {rel}")
 onboarding = ((plugin.get("extensions") or {}).get("com.openai") or {}).get("onboardingSkill")
 if onboarding:
-    sp = (pkg / onboarding).resolve()
-    if not sp.is_file():
-        errors.append(f"missing onboardingSkill {onboarding}")
+    if not isinstance(onboarding, str) or not onboarding.startswith("./"):
+        errors.append(f"onboardingSkill must be package-relative ./…, got {onboarding!r}")
+    else:
+        sp = (pkg / onboarding).resolve()
+        if not inside_pkg(sp):
+            errors.append(f"onboardingSkill escapes package: {onboarding}")
+        elif not sp.is_file():
+            errors.append(f"missing onboardingSkill {onboarding}")
 skill = pkg / "skills" / "dad-joke-parental-control" / "SKILL.md"
 if not skill.is_file():
     errors.append("missing skills/dad-joke-parental-control/SKILL.md")
