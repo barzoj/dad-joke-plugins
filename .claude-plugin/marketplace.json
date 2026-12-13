@@ -1,0 +1,15 @@
+{
+  "name": "dad-joke-plugins",
+  "description": "Claude Code plugins for Dad Joke parental control (remote MCP + Agent Skills).",
+  "owner": {
+    "name": "Barzoj",
+    "email": "plugins@barzoj.co"
+  },
+  "plugins": [
+    {
+      "name": "dad-joke",
+      "source": "./plugins/dad-joke",
+      "description": "Connect to Dad Joke remote MCP and load the parental-control Agent Skill."
+    }
+  ]
+}
