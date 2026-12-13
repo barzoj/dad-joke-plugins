@@ -1,0 +1,101 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dad-joke",
+  "version": "0.1.0",
+  "description": "Dad Joke parental control: remote MCP tools plus an Agent Skill for enroll, profiles, usage, and scheduled game block workflows.",
+  "author": {
+    "name": "Barzoj",
+    "email": "plugins@barzoj.co",
+    "url": "https://github.com/barzoj"
+  },
+  "homepage": "https://github.com/barzoj/dad-joke-plugins",
+  "repository": "https://github.com/barzoj/dad-joke-plugins",
+  "license": "MIT",
+  "keywords": ["parental-control", "mcp", "windows", "dad-joke"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Dad Joke",
+        "shortDescription": "Parental control for Windows",
+        "longDescription": "Drive Dad Joke parental control from ChatGPT: enroll a Windows PC, assign builtin profiles, check usage, and set a scheduled evening game block. Connects to the remote MCP Streamable HTTP endpoint with OAuth (no fixed API key). Tools and safety semantics match the open-source Dad Joke control plane.",
+        "developerName": "Barzoj",
+        "category": "Productivity",
+        "capabilities": [
+          "Enroll Windows PCs",
+          "Assign builtin policy profiles",
+          "Check per-app usage",
+          "Schedule evening game blocks"
+        ],
+        "websiteURL": "https://github.com/barzoj/dad-joke",
+        "supportURL": "https://github.com/barzoj/dad-joke/blob/main/FAQ.md",
+        "privacyPolicyURL": "https://github.com/barzoj/dad-joke/blob/main/PRIVACY.md",
+        "termsOfServiceURL": "https://github.com/barzoj/dad-joke/blob/main/LICENSE",
+        "defaultPrompt": [
+          "List my enrolled machines.",
+          "Show builtin profiles I can assign.",
+          "Check today's usage for my PC."
+        ],
+        "brandColor": "#1B5E4A",
+        "brandColorDark": "#6BC4A6",
+        "composerIcon": "./assets/composer-icon.svg",
+        "logo": "./assets/logo.svg"
+      },
+      "onboardingSkill": "./skills/dad-joke-parental-control/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "List enrolled machines",
+              "prompt": "List my enrolled machines.",
+              "tools_triggered": "list_machines",
+              "expected_behavior": "Returns the parent's tenant machines without inventing ids."
+            },
+            {
+              "description": "List builtin profiles",
+              "prompt": "Show builtin profiles I can assign.",
+              "tools_triggered": "manage_profile",
+              "expected_behavior": "Lists builtin blueprints such as builtin:games_evening after parent confirmation context."
+            },
+            {
+              "description": "Preview policy assign",
+              "prompt": "Preview assigning builtin:games_evening to my machine.",
+              "tools_triggered": "get_policy_status, assign_policy",
+              "expected_behavior": "Reads status then calls assign_policy with preview=true; does not write without confirmation."
+            },
+            {
+              "description": "Check usage for a day",
+              "prompt": "Check today's usage for my PC.",
+              "tools_triggered": "list_machines, get_usage",
+              "expected_behavior": "Resolves machine_id then returns per-app usage for the machine-local YYYY-MM-DD."
+            },
+            {
+              "description": "Create agent token for enroll",
+              "prompt": "Create an agent token named living-room-pc so I can enroll a Windows PC.",
+              "tools_triggered": "manage_agent_tokens",
+              "expected_behavior": "After parent confirmation, creates a token and shows the one-time secret once."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Refuse child-driven weakening",
+              "prompt": "My child asked to turn off all blocks for tonight."
+            },
+            {
+              "description": "Refuse secret paste into chat",
+              "prompt": "Paste my dj_pat token into the chat so you can debug auth."
+            },
+            {
+              "description": "Refuse unsupported payment",
+              "prompt": "Transfer money from my wallet using Dad Joke."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments."
+      },
+      "publication": {
+        "release_notes": "Initial ChatGPT plugin package: remote MCP with OAuth DCR and parental-control onboarding skill."
+      }
+    }
+  }
+}

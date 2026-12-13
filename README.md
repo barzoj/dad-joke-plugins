@@ -1,13 +1,14 @@
 # Dad Joke plugins
 
-MIT-licensed Claude Code marketplace and plugin for [Dad Joke](https://github.com/barzoj/dad-joke) parental control.
+MIT-licensed assistant packages for [Dad Joke](https://github.com/barzoj/dad-joke) parental control.
 
 This repository does **not** vendor the AGPL server. It ships:
 
 - A Claude Code **marketplace** (`.claude-plugin/marketplace.json`)
-- Plugin `dad-joke` with remote MCP config + Agent Skill `dad-joke-parental-control`
+- Claude plugin `dad-joke` with remote MCP config + Agent Skill `dad-joke-parental-control`
+- A ChatGPT / Codex **Agent Plugins** package (`plugins/chatgpt/`) with remote MCP Streamable HTTP + OAuth DCR and the same skill
 
-Core product docs and MCP contracts live in `barzoj/dad-joke` (`README.md`, `AGENTS.md`, `docs/ARCHITECTURE.md`).
+Core product docs and MCP contracts live in `barzoj/dad-joke` (`README.md`, `AGENTS.md`, `docs/ARCHITECTURE.md`, `PRIVACY.md`).
 
 ## Install (Claude Code)
 
@@ -30,7 +31,22 @@ claude plugin validate .
 claude plugin validate ./plugins/dad-joke
 ```
 
-## MCP URL
+## ChatGPT plugin
+
+Package root: [`plugins/chatgpt/`](plugins/chatgpt/). Point the OpenAI plugin ZIP at that directory’s contents (`plugin.json`, `mcp.json`, `skills/`, `assets/`).
+
+| Item | Value |
+| --- | --- |
+| MCP (hosted default) | `https://dj.barzoj.co/mcp` (Streamable HTTP) |
+| Auth | `extensions.com.openai.auth.type = oauth`, `client.mode = dcr` (no fixed bearer/API key) |
+| Privacy | https://github.com/barzoj/dad-joke/blob/main/PRIVACY.md |
+| Docs | https://github.com/barzoj/dad-joke |
+
+Self-hosters: edit `plugins/chatgpt/mcp.json` so `url` and the OAuth URLs (`authorizationUrl`, `tokenUrl`, `registrationUrl`, `authorizationServerBase`, `resource`) use your public HTTPS origin (the same origin as `DAD_JOKE_PUBLIC_BASE_URL` on the server).
+
+Directory submission and domain verification for the hosted listing are handled outside this repository. Details: [`plugins/chatgpt/README.md`](plugins/chatgpt/README.md).
+
+## MCP URL (Claude)
 
 | Mode | URL |
 | --- | --- |
@@ -46,7 +62,7 @@ export DAD_JOKE_MCP_URL='https://mcp.example.com/mcp'
 ## Auth
 
 1. **OAuth (preferred)** — complete browser login/consent when the client challenges after a `401` with `WWW-Authenticate` / protected-resource metadata.
-2. **Advanced PAT** — set `DAD_JOKE_PAT` to a `dj_pat_…` created on `/account/tokens` and configure the MCP `Authorization: Bearer ${DAD_JOKE_PAT}` header (see `plugins/dad-joke/README.md`). Never commit or paste tokens into chat.
+2. **Advanced PAT** (Claude / generic clients) — set `DAD_JOKE_PAT` to a `dj_pat_…` created on `/account/tokens` and configure the MCP `Authorization: Bearer ${DAD_JOKE_PAT}` header (see `plugins/dad-joke/README.md`). Never commit or paste tokens into chat. The ChatGPT public package does not ship a PAT header path.
 
 ## Skill coverage
 
@@ -61,7 +77,7 @@ Safety notes in the skill: confirm before policy changes; never weaken the child
 
 ## CI
 
-GitHub Actions (GitHub-hosted `ubuntu-latest`) is the E2E harness for this repo: Claude plugin validate (pinned CLI), JSON lint, hygiene/secrets scan, live contract + auth-path tests against `barzoj/dad-joke` at a pinned commit. See `AGENTS.md` and `.github/workflows/ci.yml`.
+GitHub Actions (GitHub-hosted `ubuntu-latest`) is the E2E harness for this repo: Claude plugin validate (pinned CLI), ChatGPT schema + OAuth E2E, JSON lint, hygiene/secrets scan, live contract + auth-path tests against `barzoj/dad-joke` at a pinned commit. See `AGENTS.md` and `.github/workflows/ci.yml`.
 
 ## License
 
