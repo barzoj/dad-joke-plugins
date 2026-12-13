@@ -1,0 +1,14 @@
+{
+  "name": "dad-joke",
+  "version": "0.1.0",
+  "description": "Dad Joke parental control: remote MCP tools plus an Agent Skill for enroll, profiles, usage, and scheduled game block workflows.",
+  "author": {
+    "name": "Barzoj",
+    "email": "plugins@barzoj.co"
+  },
+  "homepage": "https://github.com/barzoj/dad-joke-plugins",
+  "repository": "https://github.com/barzoj/dad-joke-plugins",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://github.com/barzoj/dad-joke/blob/main/PRIVACY.md",
+  "keywords": ["parental-control", "mcp", "windows", "dad-joke"]
+}
